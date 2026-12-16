@@ -22,6 +22,20 @@ Open http://localhost:8080 after start. It shows the health of every component (
 brokers, outbox, dead letters), the classes with free spots, a booking form, the latest bookings with their status,
 and a rush test that fires 60 concurrent bookings at 20 spots with the chosen reservation strategy.
 
+## Hosts and ports
+
+Everything runs on one machine; nothing is exposed to the internet.
+
+| Component | Address from the host | Address inside the Docker network |
+|---|---|---|
+| Web page and booking API | http://localhost:8080 | `booking-service:8080` |
+| Notification API | http://localhost:8082 | `notification-service:8080` |
+| Schema Registry | http://localhost:8081 | `schema-registry:8081` |
+| PostgreSQL primary | `localhost:5433` | `postgres-primary:5432` |
+| PostgreSQL replica | `localhost:5434` | `postgres-replica:5432` |
+| Kafka brokers | not published | `kafka1:9092`, `kafka2:9092`, `kafka3:9092` |
+| Payment service | not published (no API, scalable) | consumer of `booking-events` |
+
 ## API
 
 | Method | Path | Purpose |
@@ -64,6 +78,18 @@ Scale consumers (partitions are rebalanced between instances):
 docker compose up -d --scale payment-service=2
 ```
 
+## Storage, retrieval and encoding
+
+* PostgreSQL keeps rows in heap pages with B-tree indexes and writes every change to the WAL first. The WAL gives
+  durability and is also what streams to the replica. An LSM-tree store (Cassandra, RocksDB) would favour heavy
+  writes, but here reads by key, constraints and in-place updates of free spots matter more.
+* Kafka is an append-only log split into segments: sequential writes, consumers read by offset.
+* Indexes follow the queries: unique `(class_id, idempotency_key)` for repeated requests, `id` for lookups,
+  `(member, created_at)` for history, a partial index over unpublished outbox rows, GIN over JSONB details.
+  Check any query with `EXPLAIN ANALYZE`.
+* Encoding: JSON for people and the public API, JSONB for the outbox and notification details, Avro binary
+  between services. A Kafka message carries only a schema id and the values; the schema lives in the registry.
+
 ## Decisions
 
 | Decision | Why | Rejected alternative |
@@ -80,7 +106,7 @@ docker compose up -d --scale payment-service=2
 ## Consistency guarantees
 
 * Inside `bookings`: atomic and durable; no overselling with `atomic`, `pessimistic`, `optimistic`.
-* Between services: eventual consistency; an booking is `PENDING` until the payment result arrives.
+* Between services: eventual consistency; a booking is `PENDING` until the payment result arrives.
 * Delivery is at-least-once; the effect is once, because every consumer is idempotent.
 * Events of one booking keep their order: same key, same partition.
 * Replica reads can be stale; `?consistency=strong` reads the primary.
