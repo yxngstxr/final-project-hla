@@ -9,8 +9,8 @@ CREATE TABLE processed_events (
 -- Append-only log, range partitioned by time: old months can be dropped instantly.
 CREATE TABLE notifications (
     id         BIGSERIAL,
-    order_id   UUID        NOT NULL,
-    customer   TEXT        NOT NULL,
+    booking_id   UUID        NOT NULL,
+    member   TEXT        NOT NULL,
     message    TEXT        NOT NULL,
     details    JSONB       NOT NULL,          -- semi-structured document inside a relational table
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -21,5 +21,5 @@ CREATE TABLE notifications_2026_12 PARTITION OF notifications FOR VALUES FROM ('
 CREATE TABLE notifications_2027_01 PARTITION OF notifications FOR VALUES FROM ('2027-01-01') TO ('2027-02-01');
 CREATE TABLE notifications_default PARTITION OF notifications DEFAULT;
 
-CREATE INDEX notifications_customer_idx ON notifications (customer, created_at DESC);
+CREATE INDEX notifications_member_idx ON notifications (member, created_at DESC);
 CREATE INDEX notifications_details_idx ON notifications USING GIN (details);

@@ -6,14 +6,14 @@
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.3.6</version>
     </parent>
-    <groupId>kz.tickets</groupId>
-    <artifactId>tickets</artifactId>
+    <groupId>kz.gym</groupId>
+    <artifactId>gym</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
     <modules>
         <module>common</module>
-        <module>order-service</module>
+        <module>booking-service</module>
         <module>payment-service</module>
         <module>notification-service</module>
     </modules>

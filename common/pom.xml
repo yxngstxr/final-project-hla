@@ -2,8 +2,8 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>kz.tickets</groupId>
-        <artifactId>tickets</artifactId>
+        <groupId>kz.gym</groupId>
+        <artifactId>gym</artifactId>
         <version>1.0.0</version>
     </parent>
     <artifactId>common</artifactId>
@@ -31,7 +31,7 @@
 
     <build>
         <plugins>
-            <!-- Generates Java classes OrderEvent and PaymentEvent from the .avsc files -->
+            <!-- Generates Java classes BookingEvent and PaymentEvent from the .avsc files -->
             <plugin>
                 <groupId>org.apache.avro</groupId>
                 <artifactId>avro-maven-plugin</artifactId>

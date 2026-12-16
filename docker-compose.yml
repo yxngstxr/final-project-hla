@@ -118,20 +118,20 @@ services:
       interval: 3s
       retries: 30
 
-  order-service:
+  booking-service:
     <<: *service
-    build: { context: ., args: { MODULE: order-service } }
-    image: tickets/order-service
+    build: { context: ., args: { MODULE: booking-service } }
+    image: gym/booking-service
     environment:
       <<: *app-env
-      DB_PRIMARY_URL: jdbc:postgresql://postgres-primary:5432/orders
-      DB_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/orders
+      DB_PRIMARY_URL: jdbc:postgresql://postgres-primary:5432/bookings
+      DB_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/bookings
     ports: ["8080:8080"]
 
   payment-service:
     <<: *service
     build: { context: ., args: { MODULE: payment-service } }
-    image: tickets/payment-service
+    image: gym/payment-service
     environment:
       <<: *app-env
       DB_URL: jdbc:postgresql://postgres-primary:5432/payments
@@ -139,7 +139,7 @@ services:
   notification-service:
     <<: *service
     build: { context: ., args: { MODULE: notification-service } }
-    image: tickets/notification-service
+    image: gym/notification-service
     environment:
       <<: *app-env
       DB_URL: jdbc:postgresql://postgres-primary:5432/notifications

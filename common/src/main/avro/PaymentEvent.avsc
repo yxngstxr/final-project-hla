@@ -1,11 +1,11 @@
 {
   "type": "record",
   "name": "PaymentEvent",
-  "namespace": "kz.tickets.events",
+  "namespace": "kz.gym.events",
   "fields": [
     {"name": "eventId", "type": "string"},
-    {"name": "orderId", "type": "string"},
-    {"name": "showId", "type": "long"},
+    {"name": "bookingId", "type": "string"},
+    {"name": "classId", "type": "long"},
     {"name": "success", "type": "boolean"},
     {"name": "reason", "type": ["null", "string"], "default": null},
     {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}

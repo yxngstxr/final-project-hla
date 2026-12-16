@@ -1,7 +1,7 @@
-# Ticket sales: a data-intensive application
+# Gym booking: a data-intensive application
 
-Selling a limited number of seats to many concurrent buyers. The business rules: a seat is never sold twice,
-a repeated request never creates a second order, a failed payment returns the seats, the buyer gets a notification.
+Selling a limited number of spots to many concurrent members. The business rules: a spot is never sold twice,
+a repeated request never creates a second booking, a failed payment returns the spots, the member gets a notification.
 
 Diagrams (components, data flow, data model): [docs/architecture.md](docs/architecture.md).
 
@@ -16,20 +16,28 @@ python scripts/demo.py saga
 
 Reset all data: `docker compose down -v`.
 
+## Web page
+
+Open http://localhost:8080 after start. It shows the health of every component (services, primary, replica,
+brokers, outbox, dead letters), the classes with free spots, a booking form, the latest bookings with their status,
+and a rush test that fires 60 concurrent bookings at 20 spots with the chosen reservation strategy.
+
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `:8080/api/orders` | buy tickets (`Idempotency-Key` header) |
-| GET | `:8080/api/orders/{id}?consistency=eventual\|strong` | order status |
-| GET / POST | `:8080/api/shows` | list / create shows |
-| GET | `:8080/api/shows/{id}/integrity` | invariant check: seats taken = seats held by orders |
+| POST | `:8080/api/bookings` | book spots (`Idempotency-Key` header) |
+| GET | `:8080/api/bookings` | latest bookings |
+| GET | `:8080/api/status` | health of all components |
+| GET | `:8080/api/bookings/{id}?consistency=eventual\|strong` | booking status |
+| GET / POST | `:8080/api/classes` | list / create classes |
+| GET | `:8080/api/classes/{id}/integrity` | invariant check: spots taken = spots held by bookings |
 | GET | `:8080/api/stats` | sales report (join, aggregation, window function) |
-| GET | `:8082/api/notifications?customer=` | notifications of a customer |
+| GET | `:8082/api/notifications?member=` | notifications of a member |
 
 ```bash
-curl -X POST localhost:8080/api/orders -H "Content-Type: application/json" -H "Idempotency-Key: abc-1" \
-     -d '{"showId":1,"customer":"aida","quantity":2,"paymentMethod":"card","strategy":"atomic"}'
+curl -X POST localhost:8080/api/bookings -H "Content-Type: application/json" -H "Idempotency-Key: abc-1" \
+     -d '{"classId":1,"member":"aida","spots":2,"paymentMethod":"card","strategy":"atomic"}'
 ```
 
 `paymentMethod`: `card` succeeds, `decline` fails, `poison` cannot be processed.
@@ -44,7 +52,7 @@ curl -X POST localhost:8080/api/orders -H "Content-Type: application/json" -H "I
 | Storage and retrieval | B-tree, partial and GIN indexes, WAL | `partitions` (EXPLAIN) |
 | Encoding | JSON over HTTP, Avro between services, Schema Registry with backward compatibility | `schema` |
 | Replication | PostgreSQL primary → replica (async); Kafka RF 3, min.insync.replicas 2 | `replica-lag`, `broker-down`, `failover` |
-| Partitioning | orders: hash by `show_id`; notifications: range by time; Kafka: 6 partitions, key = order id | `partitions` |
+| Partitioning | bookings: hash by `class_id`; notifications: range by time; Kafka: 6 partitions, key = booking id | `partitions` |
 | Transactions | ACID reservation, four concurrency strategies, outbox, saga with compensation | `oversell`, `saga`, `idempotency` |
 | Distributed systems | at-least-once delivery, idempotent consumers, broker and service failures | `redelivery`, `poison`, `broker-down` |
 | Consistency and consensus | read-your-writes via primary, eventual via replica, KRaft (Raft) controller quorum | `replica-lag`, `broker-down` |
@@ -60,28 +68,28 @@ docker compose up -d --scale payment-service=2
 
 | Decision | Why | Rejected alternative |
 |---|---|---|
-| PostgreSQL | seats and orders need multi-row ACID transactions and constraints | a document store: weaker cross-document guarantees for this case |
+| PostgreSQL | spots and bookings need multi-row ACID transactions and constraints | a document store: weaker cross-document guarantees for this case |
 | Kafka | replicated, partitioned log; consumers can be rewound | RabbitMQ: messages are gone after acknowledgement |
 | Avro + Schema Registry | compact binary, schema checked for compatibility | JSON: no contract between producer and consumer |
 | Transactional outbox | no dual write: the database and Kafka cannot be committed atomically | publishing straight from the request: an event is lost if the process dies |
-| Saga, not 2PC | services own their data; a payment must not hold locks in the order database | XA / two-phase commit: blocks while the coordinator is down |
+| Saga, not 2PC | services own their data; a payment must not hold locks in the booking database | XA / two-phase commit: blocks while the coordinator is down |
 | Conditional `UPDATE` by default | one statement, shortest lock | SERIALIZABLE: correct too, but needs retries of the whole transaction |
 | Asynchronous replica | primary stays writable when the replica is down | synchronous: no lag, but writes stop with the standby |
 | Explicit SQL (JdbcTemplate) | every query and lock is visible | ORM: hides them |
 
 ## Consistency guarantees
 
-* Inside `orders`: atomic and durable; no overselling with `atomic`, `pessimistic`, `optimistic`.
-* Between services: eventual consistency; an order is `PENDING` until the payment result arrives.
+* Inside `bookings`: atomic and durable; no overselling with `atomic`, `pessimistic`, `optimistic`.
+* Between services: eventual consistency; an booking is `PENDING` until the payment result arrives.
 * Delivery is at-least-once; the effect is once, because every consumer is idempotent.
-* Events of one order keep their order: same key, same partition.
+* Events of one booking keep their order: same key, same partition.
 * Replica reads can be stale; `?consistency=strong` reads the primary.
 
 ## Failures
 
 | Failure | Behaviour |
 |---|---|
-| payment-service down | orders are accepted and stay `PENDING`; processed after restart |
+| payment-service down | bookings are accepted and stay `PENDING`; processed after restart |
 | one Kafka broker down | new leaders elected, writes continue |
 | two Kafka brokers down | no quorum; events wait in the outbox and are sent after recovery |
 | replica down | eventual reads fail; strong reads and writes work |
@@ -92,7 +100,7 @@ docker compose up -d --scale payment-service=2
 ## Known limitations
 
 * One PostgreSQL server holds all three databases, and failover is manual (production: Patroni or a managed service).
-* A dead-lettered order stays `PENDING` and keeps its seats until an operator replays the message.
-* Partitioning is inside one PostgreSQL server; sharding by `show_id` across servers would be the next step.
+* A dead-lettered booking stays `PENDING` and keeps its spots until an operator replays the message.
+* Partitioning is inside one PostgreSQL server; sharding by `class_id` across servers would be the next step.
 * No authentication; passwords in the compose file are for local use only.
 * Published outbox rows are not cleaned up.

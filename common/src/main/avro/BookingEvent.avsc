@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "BookingEvent",
+  "namespace": "kz.gym.events",
+  "fields": [
+    {"name": "eventId", "type": "string"},
+    {"name": "type", "type": {"type": "enum", "name": "BookingEventType", "symbols": ["CREATED", "CONFIRMED", "CANCELLED"]}},
+    {"name": "bookingId", "type": "string"},
+    {"name": "classId", "type": "long"},
+    {"name": "member", "type": "string"},
+    {"name": "spots", "type": "int"},
+    {"name": "amountCents", "type": "long"},
+    {"name": "paymentMethod", "type": "string"},
+    {"name": "reason", "type": ["null", "string"], "default": null},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

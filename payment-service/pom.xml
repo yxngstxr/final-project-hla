@@ -2,15 +2,15 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>kz.tickets</groupId>
-        <artifactId>tickets</artifactId>
+        <groupId>kz.gym</groupId>
+        <artifactId>gym</artifactId>
         <version>1.0.0</version>
     </parent>
     <artifactId>payment-service</artifactId>
 
     <dependencies>
         <dependency>
-            <groupId>kz.tickets</groupId>
+            <groupId>kz.gym</groupId>
             <artifactId>common</artifactId>
             <version>${project.version}</version>
         </dependency>
