@@ -31,6 +31,7 @@ Everything runs on one machine; nothing is exposed to the internet.
 | Web page and booking API | http://localhost:8080 | `booking-service:8080` |
 | Notification API | http://localhost:8082 | `notification-service:8080` |
 | Schema Registry | http://localhost:8081 | `schema-registry:8081` |
+| Kafka UI (topics, messages, consumer groups) | http://localhost:8090 | `kafka-ui:8080` |
 | PostgreSQL primary | `localhost:5433` | `postgres-primary:5432` |
 | PostgreSQL replica | `localhost:5434` | `postgres-replica:5432` |
 | Kafka brokers | not published | `kafka1:9092`, `kafka2:9092`, `kafka3:9092` |
